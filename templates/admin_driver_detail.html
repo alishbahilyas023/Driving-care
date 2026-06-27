@@ -1,0 +1,178 @@
+{% extends 'layout.html' %}
+{% block title %}{{ driver.name }} — Admin{% endblock %}
+
+{% block sidebar %}
+<a href="{{ url_for('admin_dashboard') }}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+<a href="{{ url_for('admin_drivers') }}" class="active"><i class="bi bi-people-fill"></i> Drivers</a>
+<a href="{{ url_for('admin_reports') }}"><i class="bi bi-bar-chart-fill"></i> Reports</a>
+{% endblock %}
+{% block sidebar_footer %}
+<a href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-left me-2"></i>Sign Out</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center gap-3">
+  <a href="{{ url_for('admin_drivers') }}" class="btn btn-sm"
+    style="background:#1a1d27;border:1px solid #2d3048;color:#8b8fa8;border-radius:8px;padding:.3rem .8rem">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+  <div>
+    <h1>{{ driver.name }}</h1>
+    <p>ID: <code style="font-size:.85rem">{{ driver.id }}</code>
+      &nbsp;·&nbsp;
+      <span class="badge rounded-pill {% if driver.active %}{% else %}{% endif %}"
+        style="background:{% if driver.active %}rgba(5,150,105,.2);color:#34d399{% else %}rgba(107,114,128,.2);color:#8b8fa8{% endif %}">
+        {{ 'Active' if driver.active else 'Inactive' }}
+      </span>
+    </p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Stats + Actions -->
+  <div class="col-md-4">
+    <div class="card mb-3">
+      <div class="card-header">
+        <h6>Stats</h6>
+      </div>
+      <div class="card-body">
+        {% if stats %}
+        <div class="mb-2 d-flex justify-content-between"><span class="text-muted" style="font-size:.85rem">Total
+            Sessions</span><strong>{{ stats.total_sessions }}</strong></div>
+        <div class="mb-2 d-flex justify-content-between"><span class="text-muted" style="font-size:.85rem">Avg
+            Score</span>
+          <strong style="color:#6366f1">{{ "%.1f"|format(stats.avg_score) if stats.avg_score else '—' }}</strong>
+        </div>
+        <div class="mb-2 d-flex justify-content-between"><span class="text-muted" style="font-size:.85rem">Total
+            Hours</span><strong>{{ "%.1f"|format(stats.total_hours) if stats.total_hours else '—' }}</strong></div>
+        <div class="mb-2 d-flex justify-content-between"><span class="text-muted" style="font-size:.85rem">Drowsy
+            Events</span><strong style="color:#f87171">{{ stats.total_drowsy or 0 }}</strong></div>
+        <div class="mb-0 d-flex justify-content-between"><span class="text-muted" style="font-size:.85rem">Yawn
+            Events</span><strong style="color:#fbbf24">{{ stats.total_yawns or 0 }}</strong></div>
+        {% else %}<p class="text-muted mb-0">No session data yet.</p>{% endif %}
+        {% if monthly %}
+        <hr style="border-color:#2d3048;margin:.75rem 0">
+        <div class="text-center">
+          <div class="text-muted mb-1" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">This Month
+          </div>
+          <span class="badge badge-{{ monthly.rating|lower }} rounded-pill px-3 py-2">{{ monthly.rating }}</span>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">
+        <h6>Actions</h6>
+      </div>
+      <div class="card-body d-grid gap-2">
+        <form method="POST" action="{{ url_for('admin_toggle_driver_active', driver_id=driver.id) }}">
+          <button type="submit" class="btn w-100"
+            style="font-size:.85rem;border-radius:8px;padding:.5rem;{% if driver.active %}background:rgba(217,119,6,.15);color:#fbbf24;border:1px solid rgba(217,119,6,.3){% else %}background:rgba(5,150,105,.15);color:#34d399;border:1px solid rgba(5,150,105,.3){% endif %}">
+            {{ 'Deactivate Driver' if driver.active else 'Activate Driver' }}
+          </button>
+        </form>
+        <form method="POST" action="{{ url_for('admin_reload_folder', driver_id=driver.id) }}">
+          <button type="submit" class="btn w-100"
+            style="font-size:.85rem;border-radius:8px;padding:.5rem;background:rgba(99,102,241,.15);color:#818cf8;border:1px solid rgba(99,102,241,.3)">
+            <i class="bi bi-arrow-clockwise me-1"></i>Reload Face Folder
+          </button>
+        </form>
+        <form method="POST" action="{{ url_for('admin_delete_driver', driver_id=driver.id) }}"
+          onsubmit="return confirm('Permanently delete {{ driver.name }}? ALL session data will be removed.')">
+          <button type="submit" class="btn w-100"
+            style="font-size:.85rem;border-radius:8px;padding:.5rem;background:rgba(220,38,38,.1);color:#f87171;border:1px solid rgba(220,38,38,.2)">
+            Delete Driver
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Face Folder Status -->
+    <div class="card">
+      <div class="card-header">
+        <h6><i class="bi bi-folder2-open me-2"></i>Face Images</h6>
+      </div>
+      <div class="card-body">
+        <div class="mb-2" style="font-size:.8rem;color:#8b8fa8">Folder: <code>data/faces/{{ driver.id }}/</code></div>
+        {% if folder_images %}
+        <div class="mb-2">
+          {% for img in folder_images %}
+          <span class="badge me-1 mb-1" style="background:#2d3048;color:#8b8fa8;font-weight:400">{{ img }}</span>
+          {% endfor %}
+        </div>
+        <p style="font-size:.8rem;color:#34d399"><i class="bi bi-check-circle me-1"></i>{{ folder_images|length }}
+          image(s) found</p>
+        {% else %}
+        <p style="font-size:.8rem;color:#f87171"><i class="bi bi-x-circle me-1"></i>No images found in folder</p>
+        {% endif %}
+
+        <hr style="border-color:#2d3048">
+        <p style="font-size:.8rem;color:#8b8fa8;margin-bottom:.75rem">Or upload photos directly:</p>
+        <form method="POST" enctype="multipart/form-data"
+          action="{{ url_for('admin_enroll_driver', driver_id=driver.id) }}">
+          <input type="file" name="photos" class="form-control mb-2" multiple accept="image/*"
+            style="background:#12141f;border:1px solid #2d3048;color:#e2e4f0;border-radius:8px;font-size:.8rem">
+          <button type="submit" class="btn w-100"
+            style="font-size:.82rem;border-radius:8px;padding:.4rem;background:rgba(99,102,241,.15);color:#818cf8;border:1px solid rgba(99,102,241,.3)">
+            <i class="bi bi-camera me-1"></i>Enroll from Upload
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sessions list -->
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header">
+        <h6><i class="bi bi-clock-history me-2"></i>Session History</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Duration</th>
+              <th>Score</th>
+              <th>Drowsy</th>
+              <th>Yawns</th>
+              <th>Mood</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in sessions %}
+            <tr>
+              <td style="font-size:.85rem">{{ s.start_time[:16].replace('T',' ') if s.start_time else '—' }}</td>
+              <td style="font-size:.85rem">{{ (s.duration_secs // 60)|string + 'm' if s.duration_secs else '—' }}</td>
+              <td>
+                {% if s.drive_score is not none %}
+                <strong
+                  style="color:{% if s.drive_score>=90 %}#34d399{% elif s.drive_score>=75 %}#38bdf8{% elif s.drive_score>=60 %}#fbbf24{% else %}#f87171{% endif %}">
+                  {{ "%.1f"|format(s.drive_score) }}
+                </strong>
+                {% else %}—{% endif %}
+              </td>
+              <td style="color:#f87171">{{ s.drowsy_events or 0 }}</td>
+              <td style="color:#fbbf24">{{ s.yawn_events or 0 }}</td>
+              <td style="color:#a78bfa">{{ "%.2f"|format(s.mood_score) if s.mood_score else '—' }}</td>
+              <td>
+                <a href="{{ url_for('session_report', driver_id=driver.id, session_id=s.id) }}" class="btn btn-sm"
+                  style="font-size:.75rem;border:1px solid #2d3048;border-radius:6px;padding:.2rem .6rem;color:#8b8fa8">
+                  View Report
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">No sessions recorded yet.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

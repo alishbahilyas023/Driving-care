@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DMS Admin — Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">DMS Admin</span>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}" class="active">Dashboard</a>
+    <a href="{{ url_for('drivers') }}">Drivers</a>
+    <a href="{{ url_for('reports') }}">Reports</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</nav>
+
+<main class="container">
+  <h1 class="page-title">Live Dashboard</h1>
+
+  <!-- Live Status Card -->
+  <div class="card-grid" id="live-grid">
+    <div class="card status-card">
+      <div class="card-label">Engine State</div>
+      <div class="card-value" id="engine-state">Loading...</div>
+    </div>
+    <div class="card status-card">
+      <div class="card-label">Active Driver</div>
+      <div class="card-value" id="live-driver">—</div>
+    </div>
+    <div class="card status-card">
+      <div class="card-label">Drowsy Events</div>
+      <div class="card-value danger" id="live-drowsy">0</div>
+    </div>
+    <div class="card status-card">
+      <div class="card-label">Drive Score</div>
+      <div class="card-value success" id="live-score">—</div>
+    </div>
+    <div class="card status-card">
+      <div class="card-label">Current Mood</div>
+      <div class="card-value" id="live-mood">—</div>
+    </div>
+    <div class="card status-card">
+      <div class="card-label">EAR / PERCLOS</div>
+      <div class="card-value" id="live-ear">—</div>
+    </div>
+  </div>
+
+  <!-- Monthly Summary -->
+  <h2 class="section-title">This Month's Summary ({{ current_time.strftime('%B %Y') }})</h2>
+  {% if monthly %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Driver</th>
+        <th>Sessions</th>
+        <th>Hours</th>
+        <th>Avg Score</th>
+        <th>Drowsy Events</th>
+        <th>Rating</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in monthly %}
+      <tr>
+        <td>{{ m.driver_name }}</td>
+        <td>{{ m.total_sessions }}</td>
+        <td>{{ "%.1f"|format(m.total_drive_hrs) }}h</td>
+        <td>{{ "%.1f"|format(m.avg_drive_score) }}</td>
+        <td>{{ m.drowsy_count }}</td>
+        <td><span class="badge badge-{{ m.rating|lower }}">{{ m.rating }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No data for this month yet. Generate a report first.</div>
+  {% endif %}
+
+  <div class="action-bar">
+    <a href="{{ url_for('drivers') }}" class="btn">Manage Drivers</a>
+    <a href="{{ url_for('reports') }}" class="btn btn-secondary">View Reports</a>
+  </div>
+</main>
+
+<script>
+async function pollLiveStatus() {
+  try {
+    const r = await fetch('/api/live-status');
+    const d = await r.json();
+
+    document.getElementById('engine-state').textContent = d.engine_state || '—';
+
+    if (d.session) {
+      document.getElementById('live-driver').textContent  = d.session.driver_name || '—';
+      document.getElementById('live-drowsy').textContent  = d.session.drowsy_events ?? 0;
+      document.getElementById('live-score').textContent   = d.session.drive_score != null
+        ? d.session.drive_score.toFixed(1) : '—';
+    }
+
+    if (d.mood) {
+      document.getElementById('live-mood').textContent = d.mood.dominant || '—';
+    }
+
+    if (d.fatigue) {
+      const ear = d.fatigue.ear != null ? d.fatigue.ear.toFixed(3) : '—';
+      const pct = d.fatigue.perclos != null ? (d.fatigue.perclos * 100).toFixed(1) + '%' : '—';
+      document.getElementById('live-ear').textContent = `${ear} / ${pct}`;
+    }
+
+  } catch(e) { console.warn('Live status poll error', e); }
+}
+
+setInterval(pollLiveStatus, 2000);
+pollLiveStatus();
+</script>
+</body>
+</html>

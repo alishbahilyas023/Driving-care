@@ -1,0 +1,110 @@
+<!-- driver_detail.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>DMS — {{ driver.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">DMS Admin</span>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('drivers') }}" class="active">Drivers</a>
+    <a href="{{ url_for('reports') }}">Reports</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</nav>
+<main class="container">
+  {% for msg, cat in get_flashed_messages(with_categories=true) %}
+  <div class="flash flash-{{ cat }}">{{ msg }}</div>
+  {% endfor %}
+
+  <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem">
+    {% if driver.photo_path %}
+    <img src="{{ url_for('static', filename='faces/' + driver.id + '/profile.jpg') }}" class="driver-photo" onerror="this.style.display='none'">
+    {% else %}
+    <div class="driver-photo-placeholder">👤</div>
+    {% endif %}
+    <div>
+      <h1 style="font-size:1.6rem;margin-bottom:.25rem">{{ driver.name }}</h1>
+      <div style="color:var(--muted);font-size:.9rem">{{ driver.id }} · License: {{ driver.license_no or 'N/A' }} · Phone: {{ driver.phone or 'N/A' }}</div>
+      <div style="margin-top:.5rem">
+        <span class="badge badge-{{ 'active' if driver.active else 'inactive' }}">{{ 'Active' if driver.active else 'Inactive' }}</span>
+        {% if driver.embedding %}<span class="badge badge-good" style="margin-left:.5rem">Face Enrolled</span>{% else %}<span class="badge badge-poor" style="margin-left:.5rem">No Face</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-box"><div class="stat-val">{{ stats.total_sessions or 0 }}</div><div class="stat-lbl">Total Sessions</div></div>
+    <div class="stat-box"><div class="stat-val">{{ "%.1f"|format(stats.total_hours or 0) }}h</div><div class="stat-lbl">Total Hours</div></div>
+    <div class="stat-box"><div class="stat-val">{{ "%.1f"|format(stats.avg_score or 0) }}</div><div class="stat-lbl">Avg Score</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--danger)">{{ stats.total_drowsy or 0 }}</div><div class="stat-lbl">Drowsy Events</div></div>
+    <div class="stat-box"><div class="stat-val" style="color:var(--warning)">{{ stats.total_distracted or 0 }}</div><div class="stat-lbl">Distracted</div></div>
+  </div>
+
+  <!-- Monthly score -->
+  {% if monthly %}
+  <div class="card" style="margin-bottom:1.5rem">
+    <strong>This month:</strong>
+    {{ monthly.total_sessions }} sessions · {{ "%.1f"|format(monthly.total_drive_hrs) }}h ·
+    Avg score {{ "%.1f"|format(monthly.avg_drive_score) }} ·
+    <span class="badge badge-{{ monthly.rating|lower }}">{{ monthly.rating }}</span>
+  </div>
+  {% endif %}
+
+  <!-- Enroll face -->
+  <div class="card" style="margin-bottom:1.5rem">
+    <h3 style="margin-bottom:1rem;font-size:1rem">Enroll / Update Face</h3>
+    <form method="post" action="{{ url_for('enroll_driver', driver_id=driver.id) }}" enctype="multipart/form-data">
+      <div class="form-group">
+        <label>Upload 1–5 clear face photos (JPG/PNG)</label>
+        <input type="file" name="photos" class="form-control" multiple accept="image/*">
+      </div>
+      <button type="submit" class="btn btn-sm">Enroll Face</button>
+    </form>
+  </div>
+
+  <!-- Recent sessions -->
+  <h2 class="section-title">Recent Sessions</h2>
+  {% if sessions %}
+  <table class="data-table">
+    <thead>
+      <tr><th>Date</th><th>Duration</th><th>Drowsy</th><th>Yawns</th><th>Score</th><th>Mood</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for s in sessions %}
+      <tr>
+        <td>{{ s.start_time[:16] if s.start_time else '—' }}</td>
+        <td>{{ (s.duration_secs // 60)|string + 'min' if s.duration_secs else '—' }}</td>
+        <td style="color:var(--danger)">{{ s.drowsy_events or 0 }}</td>
+        <td>{{ s.yawn_events or 0 }}</td>
+        <td>{{ "%.1f"|format(s.drive_score) if s.drive_score is not none else '—' }}</td>
+        <td>{{ "%.2f"|format(s.mood_score) if s.mood_score is not none else '—' }}</td>
+        <td><a href="{{ url_for('session_detail', session_id=s.id) }}" class="btn btn-sm btn-secondary">Events</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No sessions yet.</div>
+  {% endif %}
+
+  <!-- Actions -->
+  <div class="action-bar" style="margin-top:2rem">
+    <form method="post" action="{{ url_for('toggle_driver_active', driver_id=driver.id) }}" style="display:inline">
+      <button type="submit" class="btn {{ 'btn-warning' if driver.active else 'btn-secondary' }}">
+        {{ 'Deactivate' if driver.active else 'Activate' }}
+      </button>
+    </form>
+    <form method="post" action="{{ url_for('delete_driver', driver_id=driver.id) }}" style="display:inline"
+          onsubmit="return confirm('Permanently delete this driver and all their data?')">
+      <button type="submit" class="btn btn-danger">Delete Permanently</button>
+    </form>
+    <a href="{{ url_for('drivers') }}" class="btn btn-secondary">← Back</a>
+  </div>
+</main>
+</body>
+</html>

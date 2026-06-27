@@ -1,0 +1,91 @@
+{% extends 'layout.html' %}
+{% block title %}Monthly Reports — Admin{% endblock %}
+
+{% block sidebar %}
+  <a href="{{ url_for('admin_dashboard') }}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+  <a href="{{ url_for('admin_drivers') }}"><i class="bi bi-people-fill"></i> Drivers</a>
+  <a href="{{ url_for('admin_reports') }}" class="active"><i class="bi bi-bar-chart-fill"></i> Reports</a>
+{% endblock %}
+{% block sidebar_footer %}
+  <a href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-left me-2"></i>Sign Out</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <div><h1>Monthly Reports</h1><p>Fleet performance summaries by month</p></div>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="GET" class="d-flex gap-2">
+      <select name="year" class="form-select form-select-sm" style="background:#1a1d27;border:1px solid #2d3048;color:#e2e4f0;border-radius:8px;width:90px">
+        {% for y in range(2024, 2027) %}
+          <option value="{{ y }}" {% if y==year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+      <select name="month" class="form-select form-select-sm" style="background:#1a1d27;border:1px solid #2d3048;color:#e2e4f0;border-radius:8px;width:110px">
+        {% for m in months %}
+          <option value="{{ m }}" {% if m==month %}selected{% endif %}>
+            {{ ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1] }}
+          </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-sm btn-outline-accent" style="border-radius:8px">Filter</button>
+    </form>
+    <form method="POST" action="{{ url_for('admin_generate_report') }}">
+      <input type="hidden" name="year" value="{{ year }}">
+      <input type="hidden" name="month" value="{{ month }}">
+      <button type="submit" class="btn btn-sm btn-accent" style="border-radius:8px">
+        <i class="bi bi-arrow-clockwise me-1"></i>Generate
+      </button>
+    </form>
+    <a href="{{ url_for('admin_export_pdf', year=year, month=month) }}"
+       class="btn btn-sm" style="background:rgba(220,38,38,.15);color:#f87171;border:1px solid rgba(220,38,38,.3);border-radius:8px">
+      <i class="bi bi-file-pdf me-1"></i>Export PDF
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h6 class="mb-0">
+      {{ ['January','February','March','April','May','June','July','August','September','October','November','December'][month-1] }}
+      {{ year }} — {{ monthly|length }} driver(s)
+    </h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Driver</th><th>Sessions</th><th>Total Hours</th><th>Avg Score</th><th>Drowsy</th><th>Yawns</th><th>Rating</th></tr></thead>
+      <tbody>
+        {% for m in monthly %}
+        <tr>
+          <td>
+            <a href="{{ url_for('admin_driver_detail', driver_id=m.driver_id) }}" style="color:#e2e4f0;text-decoration:none;font-weight:600">
+              {{ m.driver_name }}
+            </a>
+          </td>
+          <td>{{ m.session_count }}</td>
+          <td>{{ "%.1f"|format(m.total_hours) if m.total_hours else '—' }}</td>
+          <td>
+            <strong style="color:{% if m.avg_score>=90 %}#34d399{% elif m.avg_score>=75 %}#38bdf8{% elif m.avg_score>=60 %}#fbbf24{% else %}#f87171{% endif %}">
+              {{ "%.1f"|format(m.avg_score) }}
+            </strong>
+          </td>
+          <td><span style="color:#f87171">{{ m.total_drowsy or 0 }}</span></td>
+          <td><span style="color:#fbbf24">{{ m.total_yawns or 0 }}</span></td>
+          <td><span class="badge badge-{{ m.rating|lower }} rounded-pill px-3">{{ m.rating }}</span></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-5">
+            No data for this period.
+            <form method="POST" action="{{ url_for('admin_generate_report') }}" class="d-inline">
+              <input type="hidden" name="year" value="{{ year }}">
+              <input type="hidden" name="month" value="{{ month }}">
+              <button type="submit" class="btn btn-sm btn-accent ms-2" style="border-radius:8px;font-size:.8rem">Generate Now</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

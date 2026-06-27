@@ -1,0 +1,52 @@
+<!-- add_driver.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>DMS — Add Driver</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">DMS Admin</span>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('drivers') }}" class="active">Drivers</a>
+    <a href="{{ url_for('reports') }}">Reports</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</nav>
+<main class="container">
+  <h1 class="page-title">Add New Driver</h1>
+
+  {% for msg, cat in get_flashed_messages(with_categories=true) %}
+  <div class="flash flash-{{ cat }}">{{ msg }}</div>
+  {% endfor %}
+
+  <div class="form-card">
+    <form method="post">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. Ahmed Khan" required autofocus>
+      </div>
+      <div class="form-group">
+        <label>License Number</label>
+        <input type="text" name="license_no" class="form-control" placeholder="e.g. LIC-12345">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="text" name="phone" class="form-control" placeholder="e.g. +92 300 1234567">
+      </div>
+      <div class="action-bar">
+        <button type="submit" class="btn">Add Driver</button>
+        <a href="{{ url_for('drivers') }}" class="btn btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="card" style="margin-top:1.5rem;max-width:520px;font-size:.9rem;color:var(--muted)">
+    <strong style="color:var(--text)">Next step:</strong> After adding the driver, you will be redirected
+    to their profile page where you can upload 1–5 face photos to enroll them for automatic recognition.
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!-- reports.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>DMS — Reports</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">DMS Admin</span>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('drivers') }}">Drivers</a>
+    <a href="{{ url_for('reports') }}" class="active">Reports</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</nav>
+<main class="container">
+  <h1 class="page-title">Monthly Reports</h1>
+
+  {% for msg, cat in get_flashed_messages(with_categories=true) %}
+  <div class="flash flash-{{ cat }}">{{ msg }}</div>
+  {% endfor %}
+
+  <!-- Filter & Generate -->
+  <div style="display:flex;gap:1rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:1.5rem">
+    <form method="get" style="display:flex;gap:.75rem;align-items:flex-end">
+      <div class="form-group" style="margin:0">
+        <label style="font-size:.8rem;color:var(--muted)">Year</label>
+        <input type="number" name="year" value="{{ year }}" min="2024" max="2030"
+               class="form-control" style="width:90px">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:.8rem;color:var(--muted)">Month</label>
+        <select name="month" class="form-control" style="width:110px">
+          {% for m in months %}
+          <option value="{{ m }}" {{ 'selected' if m == month }}>
+            {{ ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+    </form>
+
+    <form method="post" action="{{ url_for('generate_report') }}" style="display:flex;gap:.75rem;align-items:center">
+      <input type="hidden" name="year" value="{{ year }}">
+      <input type="hidden" name="month" value="{{ month }}">
+      <button type="submit" class="btn">Generate Report</button>
+    </form>
+
+    <a href="{{ url_for('export_pdf', year=year, month=month) }}" class="btn btn-secondary">Export PDF</a>
+  </div>
+
+  <!-- Rating legend -->
+  <div style="display:flex;gap:.75rem;margin-bottom:1.25rem;flex-wrap:wrap">
+    <span class="badge badge-excellent">Excellent ≥90</span>
+    <span class="badge badge-good">Good 75–89</span>
+    <span class="badge badge-average">Average 60–74</span>
+    <span class="badge badge-poor">Poor 45–59</span>
+    <span class="badge badge-critical">Critical &lt;45</span>
+  </div>
+
+  {% if monthly %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Driver</th>
+        <th>Sessions</th>
+        <th>Drive Hours</th>
+        <th>Avg Score</th>
+        <th>Drowsy Events</th>
+        <th>Avg Mood</th>
+        <th>Rating</th>
+        <th>Chart</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in monthly %}
+      <tr>
+        <td>
+          <a href="{{ url_for('driver_detail', driver_id=m.driver_id) }}" style="color:var(--accent)">
+            {{ m.driver_name }}
+          </a>
+        </td>
+        <td>{{ m.total_sessions }}</td>
+        <td>{{ "%.1f"|format(m.total_drive_hrs) }}h</td>
+        <td>
+          <span style="color:{{ '#27b48a' if m.avg_drive_score >= 75 else '#ef9f27' if m.avg_drive_score >= 45 else '#e24b4a' }}">
+            {{ "%.1f"|format(m.avg_drive_score) }}
+          </span>
+        </td>
+        <td style="color:var(--danger)">{{ m.drowsy_count }}</td>
+        <td>
+          {% if m.mood_trend %}
+          {{ "%.2f"|format(m.mood_trend | sum / m.mood_trend | length) }}
+          {% else %}—{% endif %}
+        </td>
+        <td><span class="badge badge-{{ m.rating|lower }}">{{ m.rating }}</span></td>
+        <td>
+          <a href="{{ url_for('score_chart', driver_id=m.driver_id, year=year, month=month) }}"
+             target="_blank" class="btn btn-sm btn-secondary">Chart</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    No report data for {{ year }}/{{ "%02d"|format(month) }}.
+    Click <strong>Generate Report</strong> to aggregate sessions for this month.
+  </div>
+  {% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends 'layout.html' %}
+{% block title %}Drivers — Admin{% endblock %}
+
+{% block sidebar %}
+  <a href="{{ url_for('admin_dashboard') }}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+  <a href="{{ url_for('admin_drivers') }}" class="active"><i class="bi bi-people-fill"></i> Drivers</a>
+  <a href="{{ url_for('admin_reports') }}"><i class="bi bi-bar-chart-fill"></i> Reports</a>
+{% endblock %}
+{% block sidebar_footer %}
+  <a href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-left me-2"></i>Sign Out</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center justify-content-between">
+  <div><h1>Drivers</h1><p>Manage enrolled drivers and their face profiles</p></div>
+  <a href="{{ url_for('admin_add_driver') }}" class="btn btn-accent"><i class="bi bi-plus-lg me-2"></i>Add Driver</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Name</th><th>ID</th><th>Status</th><th>Sessions</th><th>Avg Score</th><th>Drowsy Events</th><th></th></tr></thead>
+      <tbody>
+        {% for d in drivers %}
+        <tr>
+          <td>
+            <strong>{{ d.name }}</strong>
+            {% if d.license_no %}<br><small class="text-muted">{{ d.license_no }}</small>{% endif %}
+          </td>
+          <td><code style="color:#8b8fa8;font-size:.82rem">{{ d.id }}</code></td>
+          <td>
+            {% if d.active %}
+              <span class="badge rounded-pill" style="background:rgba(5,150,105,.2);color:#34d399">Active</span>
+            {% else %}
+              <span class="badge rounded-pill" style="background:rgba(107,114,128,.2);color:#8b8fa8">Inactive</span>
+            {% endif %}
+          </td>
+          <td>{{ d.stats.total_sessions if d.stats else '—' }}</td>
+          <td>
+            {% if d.stats and d.stats.avg_score %}
+              <span style="color:{% if d.stats.avg_score>=90 %}#34d399{% elif d.stats.avg_score>=75 %}#38bdf8{% elif d.stats.avg_score>=60 %}#fbbf24{% else %}#f87171{% endif %}">
+                {{ "%.1f"|format(d.stats.avg_score) }}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td><span style="color:#f87171">{{ d.stats.total_drowsy if d.stats else '—' }}</span></td>
+          <td>
+            <a href="{{ url_for('admin_driver_detail', driver_id=d.id) }}"
+               class="btn btn-sm" style="border:1px solid #2d3048;border-radius:8px;padding:.25rem .8rem;color:#8b8fa8;font-size:.8rem">
+              Manage
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No drivers yet. <a href="{{ url_for('admin_add_driver') }}">Add one</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

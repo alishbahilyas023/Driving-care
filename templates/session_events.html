@@ -1,0 +1,57 @@
+<!-- session_events.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>DMS — Session Events</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">DMS Admin</span>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('drivers') }}">Drivers</a>
+    <a href="{{ url_for('reports') }}">Reports</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</nav>
+<main class="container">
+  <h1 class="page-title">Session Events</h1>
+  <p style="color:var(--muted);margin-bottom:1.5rem">Session ID: <code>{{ session_id }}</code></p>
+
+  {% if events %}
+  <table class="data-table">
+    <thead>
+      <tr><th>#</th><th>Time</th><th>Event</th><th>Severity</th><th>Mood</th><th>Confidence</th></tr>
+    </thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ e.timestamp[:19] if e.timestamp else '—' }}</td>
+        <td>
+          <span class="badge badge-{{ 'critical' if e.event_type == 'DROWSY' else 'average' if e.event_type == 'DISTRACTED' else 'good' }}">
+            {{ e.event_type }}
+          </span>
+        </td>
+        <td>
+          <span style="color:{{ '#e24b4a' if e.severity == 'HIGH' else '#ef9f27' if e.severity == 'MEDIUM' else '#27b48a' }}">
+            {{ e.severity or '—' }}
+          </span>
+        </td>
+        <td>{{ e.mood_label or '—' }}</td>
+        <td>{{ "%.2f"|format(e.confidence) if e.confidence is not none else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No events recorded for this session.</div>
+  {% endif %}
+
+  <div class="action-bar">
+    <a href="javascript:history.back()" class="btn btn-secondary">← Back</a>
+  </div>
+</main>
+</body>
+</html>

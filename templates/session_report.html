@@ -1,0 +1,176 @@
+{% extends 'layout.html' %}
+
+{% block title %}Session Report — {{ driver.name }}{% endblock %}
+
+{% block sidebar %}
+<a href="{{ url_for('driver_home', driver_id=driver.id) }}">
+  <i class="bi bi-house-fill"></i> My Dashboard
+</a>
+{% endblock %}
+{% block sidebar_footer %}
+<a href="{{ url_for('driver_logout') }}"><i class="bi bi-box-arrow-left me-2"></i>Sign Out</a>
+{% endblock %}
+
+{% block content %}
+
+{% set score = the_session.drive_score %}
+{% set score_color = '#34d399' if score and score>=90 else ('#38bdf8' if score and score>=75 else ('#fbbf24' if score
+and score>=60 else '#f87171')) %}
+
+<div class="page-header d-flex align-items-center gap-3">
+  <a href="{{ url_for('driver_home', driver_id=driver.id) }}" class="btn btn-sm"
+    style="background:#1a1d27;border:1px solid #2d3048;color:#8b8fa8;border-radius:8px;padding:.3rem .8rem">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+  <div>
+    <h1>Journey Report</h1>
+    <p>{{ driver.name }} &nbsp;·&nbsp; {{ driver.hex_id }} &nbsp;·&nbsp; {{ the_session.start_time[:16].replace('T',' ')
+      if the_session.start_time else '' }}</p>
+  </div>
+</div>
+
+<!-- Summary row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="stat-card text-center">
+      <div class="stat-label">Final Score</div>
+      <div class="stat-value" style="color:{{ score_color }}">
+        {{ "%.1f"|format(score) if score is not none else '—' }}
+      </div>
+      {% if score is not none %}
+      {% if score >= 90 %}<div class="stat-sub">EXCELLENT 🏆</div>
+      {% elif score >= 75 %}<div class="stat-sub">GOOD ✅</div>
+      {% elif score >= 60 %}<div class="stat-sub">AVERAGE ⚠️</div>
+      {% elif score >= 45 %}<div class="stat-sub">POOR ❌</div>
+      {% else %}<div class="stat-sub">CRITICAL 🚨</div>{% endif %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card text-center">
+      <div class="stat-label">Duration</div>
+      <div class="stat-value">
+        {{ (the_session.duration_secs // 60) }}
+        <span style="font-size:1rem;color:#8b8fa8">min</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card text-center">
+      <div class="stat-label">Drowsy Events</div>
+      <div class="stat-value" style="color:#f87171">{{ the_session.drowsy_events or 0 }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card text-center">
+      <div class="stat-label">Mood Score</div>
+      <div class="stat-value" style="color:#a78bfa">
+        {{ "%.2f"|format(the_session.mood_score) if the_session.mood_score is not none else '—' }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Event timeline -->
+{% set mood_events = [] %}
+{% set fatigue_events = [] %}
+{% for e in events %}
+{% if e.event_type in ('DROWSY','YAWN','DISTRACTED','PERCLOS_ALERT','FACE_MISMATCH') %}
+{% if fatigue_events.append(e) %}{% endif %}
+{% elif e.event_type in ('MOOD_INTERVAL','MOOD_SUSTAINED') %}
+{% if mood_events.append(e) %}{% endif %}
+{% endif %}
+{% endfor %}
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6><i class="bi bi-exclamation-triangle-fill me-2" style="color:#fbbf24"></i>Safety Events</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Event</th>
+              <th>Severity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in fatigue_events %}
+            <tr>
+              <td style="font-size:.8rem;color:#8b8fa8">{{ e.timestamp[11:16] if e.timestamp else '' }}</td>
+              <td>
+                <span class="ev-{{ e.event_type|lower }}">
+                  {% if e.event_type == 'DROWSY' %}😴 Drowsy
+                  {% elif e.event_type == 'YAWN' %}🥱 Yawn
+                  {% elif e.event_type == 'DISTRACTED' %}👀 Distracted
+                  {% elif e.event_type == 'PERCLOS_ALERT' %}⚠️ PERCLOS
+                  {% elif e.event_type == 'FACE_MISMATCH' %}<span class="ev-mismatch">🚨 Face Mismatch</span>
+                  {% else %}{{ e.event_type }}{% endif %}
+                </span>
+              </td>
+              <td><span class="badge"
+                  style="background:{% if e.severity=='HIGH' %}rgba(220,38,38,.2);color:#f87171{% elif e.severity=='MEDIUM' %}rgba(251,191,36,.2);color:#fbbf24{% else %}rgba(99,102,241,.2);color:#818cf8{% endif %}">{{
+                  e.severity }}</span></td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="3" class="text-center text-muted py-3">No safety events — great drive! 🎉</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <h6><i class="bi bi-emoji-smile me-2" style="color:#a78bfa"></i>Mood Intervals</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Mood</th>
+              <th>Confidence</th>
+              <th>Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for e in mood_events %}
+            <tr>
+              <td style="font-size:.8rem;color:#8b8fa8">{{ e.timestamp[11:16] if e.timestamp else '' }}</td>
+              <td>
+                {% set mood = e.mood_label or '' %}
+                {% if mood == 'happy' %}😊{% elif mood == 'sad' %}😢{% elif mood == 'angry' %}😠{% elif mood ==
+                'neutral' %}😐{% endif %}
+                {{ mood|capitalize }}
+              </td>
+              <td style="color:#8b8fa8;font-size:.85rem">{{ "%.0f"|format((e.confidence or 0)*100) }}%</td>
+              <td>
+                {% if e.event_type == 'MOOD_SUSTAINED' %}
+                {% set delta = {'happy': +1.0, 'sad': -1.0, 'angry': -1.0, 'neutral': 0.0}.get(e.mood_label, 0) %}
+                <span style="color:{% if delta > 0 %}#34d399{% elif delta < 0 %}#f87171{% else %}#8b8fa8{% endif %}">
+                  {{ '%+.1f'|format(delta) }} pts
+                </span>
+                {% else %}<span style="color:#8b8fa8">—</span>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-3">No mood intervals recorded.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,66 @@
+<!-- drivers.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><title>DMS — Drivers</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <span class="brand">DMS Admin</span>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('drivers') }}" class="active">Drivers</a>
+    <a href="{{ url_for('reports') }}">Reports</a>
+    <a href="{{ url_for('logout') }}">Logout</a>
+  </div>
+</nav>
+<main class="container">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem">
+    <h1 class="page-title" style="margin:0">Drivers</h1>
+    <a href="{{ url_for('add_driver') }}" class="btn">+ Add Driver</a>
+  </div>
+
+  {% for msg, cat in get_flashed_messages(with_categories=true) %}
+  <div class="flash flash-{{ cat }}">{{ msg }}</div>
+  {% endfor %}
+
+  {% if drivers %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>License</th>
+        <th>Sessions</th>
+        <th>Avg Score</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in drivers %}
+      <tr>
+        <td><code>{{ d.id }}</code></td>
+        <td><a href="{{ url_for('driver_detail', driver_id=d.id) }}" style="color:var(--accent)">{{ d.name }}</a></td>
+        <td>{{ d.license_no or '—' }}</td>
+        <td>{{ d.stats.total_sessions or 0 }}</td>
+        <td>{{ "%.1f"|format(d.stats.avg_score or 0) }}</td>
+        <td>
+          <span class="badge badge-{{ 'active' if d.active else 'inactive' }}">
+            {{ 'Active' if d.active else 'Inactive' }}
+          </span>
+        </td>
+        <td>
+          <a href="{{ url_for('driver_detail', driver_id=d.id) }}" class="btn btn-sm btn-secondary">View</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No drivers registered yet. <a href="{{ url_for('add_driver') }}" style="color:var(--accent)">Add the first driver.</a></div>
+  {% endif %}
+</main>
+</body>
+</html>

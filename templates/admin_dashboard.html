@@ -1,0 +1,99 @@
+{% extends 'layout.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block sidebar %}
+  <a href="{{ url_for('admin_dashboard') }}" class="active"><i class="bi bi-speedometer2"></i> Dashboard</a>
+  <a href="{{ url_for('admin_drivers') }}"><i class="bi bi-people-fill"></i> Drivers</a>
+  <a href="{{ url_for('admin_reports') }}"><i class="bi bi-bar-chart-fill"></i> Reports</a>
+{% endblock %}
+{% block sidebar_footer %}
+  <a href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-left me-2"></i>Sign Out</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Fleet Dashboard</h1>
+  <p>{{ current_time.strftime('%A, %d %B %Y') }}</p>
+</div>
+
+<!-- Live session banner -->
+{% if active_session and current_stats %}
+<div class="card mb-4" style="border-color:#6366f1;background:rgba(99,102,241,.07)">
+  <div class="card-body py-3 d-flex align-items-center gap-3">
+    <span style="width:10px;height:10px;background:#34d399;border-radius:50%;display:inline-block;animation:pulse 1.5s infinite"></span>
+    <strong>Active Journey:</strong> {{ current_stats.driver_name }}
+    &nbsp;·&nbsp; Score: <strong>{{ current_stats.drive_score }}</strong>
+    &nbsp;·&nbsp; Drowsy: <span style="color:#f87171">{{ current_stats.drowsy_events }}</span>
+    &nbsp;·&nbsp; Yawns: <span style="color:#fbbf24">{{ current_stats.yawn_events }}</span>
+  </div>
+</div>
+{% endif %}
+
+<!-- Stats row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">Total Drivers</div>
+      <div class="stat-value">{{ total_drivers }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">This Month Avg</div>
+      <div class="stat-value" style="color:#6366f1">
+        {{ "%.0f"|format(monthly|map(attribute='avg_score')|select|list|sum / (monthly|length or 1)) if monthly else '—' }}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">Excellent Drivers</div>
+      <div class="stat-value" style="color:#34d399">
+        {{ monthly|selectattr('rating','equalto','EXCELLENT')|list|length }}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">Needs Attention</div>
+      <div class="stat-value" style="color:#f87171">
+        {{ monthly|selectattr('rating','in',['POOR','CRITICAL'])|list|length }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly scores table -->
+<div class="card">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <h5 class="mb-0"><i class="bi bi-award me-2"></i>{{ current_time.strftime('%B %Y') }} Ratings</h5>
+    <a href="{{ url_for('admin_reports') }}" class="btn btn-sm btn-outline-accent" style="font-size:.8rem">View Full Report</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Driver</th><th>Sessions</th><th>Avg Score</th><th>Rating</th><th></th></tr></thead>
+      <tbody>
+        {% for m in monthly %}
+        <tr>
+          <td><strong>{{ m.driver_name }}</strong></td>
+          <td>{{ m.session_count }}</td>
+          <td>{{ "%.1f"|format(m.avg_score) }}</td>
+          <td>
+            <span class="badge badge-{{ m.rating|lower }} rounded-pill px-3">{{ m.rating }}</span>
+          </td>
+          <td>
+            <a href="{{ url_for('admin_driver_detail', driver_id=m.driver_id) }}"
+               class="btn btn-sm" style="font-size:.75rem;border:1px solid #2d3048;border-radius:8px;padding:.2rem .7rem;color:#8b8fa8">
+              View
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No completed sessions this month.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block head %}<style>@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}</style>{% endblock %}

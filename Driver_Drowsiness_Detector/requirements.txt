@@ -1,0 +1,7 @@
+opencv-python
+mediapipe
+torch
+tensorflow
+numpy
+chromadb
+flask

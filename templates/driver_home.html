@@ -1,0 +1,213 @@
+{% extends 'layout.html' %}
+
+{% block title %}{{ driver.name }} — My Portal{% endblock %}
+
+{% block sidebar %}
+<a href="{{ url_for('driver_home', driver_id=driver.id) }}" class="active">
+  <i class="bi bi-house-fill"></i> My Dashboard
+</a>
+{% endblock %}
+
+{% block sidebar_footer %}
+<a href="{{ url_for('driver_logout') }}"><i class="bi bi-box-arrow-left me-2"></i>Sign Out</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center gap-3">
+  {% if driver.photo_path %}
+  <img src="/admin-static/faces/{{ driver.id }}/profile.jpg"
+    style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #6366f1"
+    onerror="this.style.display='none'">
+  {% endif %}
+  <div>
+    <h1>{{ driver.name }}</h1>
+    <p>ID: {{ driver.id }}
+      {% if monthly %}
+      &nbsp;·&nbsp;
+      <span class="badge rounded-pill badge-{{ monthly.rating|lower }} px-3 py-1" style="font-size:.75rem;">
+        {{ monthly.rating }}
+      </span>
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- Journey Control -->
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <h5><i class="bi bi-broadcast me-2" style="color:#6366f1"></i>Journey Control</h5>
+    {% if journey_active %}
+    <span class="badge rounded-pill" style="background:rgba(5,150,105,.2);color:#34d399;padding:.4rem .9rem;">
+      <span class="me-1"
+        style="display:inline-block;width:8px;height:8px;background:#34d399;border-radius:50%;animation:pulse 1.5s infinite"></span>
+      ACTIVE
+    </span>
+    {% endif %}
+  </div>
+  <div class="card-body p-4">
+    {% if journey_active %}
+    <!-- ── Live Webcam Feed ─────────────────────────────────── -->
+    <div class="mb-4" style="text-align:center">
+      <div
+        style="position:relative;display:inline-block;border-radius:12px;overflow:hidden;border:2px solid #34d399;box-shadow:0 0 20px rgba(52,211,153,.25)">
+        <img id="webcam-feed" src="{{ url_for('video_feed') }}"
+          style="width:100%;max-width:540px;display:block;border-radius:10px" alt="Live monitoring feed">
+        <div
+          style="position:absolute;top:10px;left:10px;background:rgba(5,150,105,.85);color:#fff;border-radius:6px;padding:3px 10px;font-size:.75rem;font-weight:700;letter-spacing:.05em">
+          ● LIVE
+        </div>
+      </div>
+    </div>
+
+    {% if current_stats %}
+    <div class="row g-3 mb-4">
+      <div class="col-4">
+        <div class="stat-card text-center">
+          <div class="stat-label">Drive Score</div>
+          <div class="stat-value" style="color:#6366f1">{{ current_stats.drive_score|round(1) }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="stat-card text-center">
+          <div class="stat-label">Drowsy Events</div>
+          <div class="stat-value" style="color:#f87171">{{ current_stats.drowsy_events }}</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="stat-card text-center">
+          <div class="stat-label">Yawns</div>
+          <div class="stat-value" style="color:#fbbf24">{{ current_stats.yawn_events }}</div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+    <form method="POST" action="{{ url_for('end_journey', driver_id=driver.id) }}" id="end-journey-form">
+      <button type="button" class="btn btn-danger w-100" style="border-radius:10px;padding:.75rem;font-weight:700"
+        onclick="endJourneyAndStop()">
+        <i class="bi bi-stop-fill me-2"></i>End Journey &amp; Save Report
+      </button>
+    </form>
+    {% else %}
+    <p class="text-muted mb-3">Click below to start your journey. The monitoring window will open automatically.</p>
+    <form method="POST" action="{{ url_for('start_journey', driver_id=driver.id) }}">
+      <button type="submit" class="btn btn-accent w-100" style="border-radius:10px;padding:.75rem;font-weight:700">
+        <i class="bi bi-play-fill me-2"></i>Start Journey
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stats row -->
+{% if overall_stats %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">Total Sessions</div>
+      <div class="stat-value">{{ overall_stats.total_sessions }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">Total Hours</div>
+      <div class="stat-value">{{ "%.1f"|format(overall_stats.total_hours) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">Avg Score</div>
+      <div class="stat-value" style="color:#6366f1">{{ "%.0f"|format(overall_stats.avg_score) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card">
+      <div class="stat-label">Total Drowsy</div>
+      <div class="stat-value" style="color:#f87171">{{ overall_stats.total_drowsy }}</div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Session History -->
+<div class="card">
+  <div class="card-header">
+    <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Recent Journeys</h5>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Duration</th>
+          <th>Score</th>
+          <th>Drowsy</th>
+          <th>Yawns</th>
+          <th>Mood</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td>{{ s.start_time[:16].replace('T',' ') if s.start_time else '—' }}</td>
+          <td>{{ (s.duration_secs // 60)|string + 'm ' + (s.duration_secs % 60)|string + 's' if s.duration_secs else '—'
+            }}</td>
+          <td>
+            {% if s.drive_score is not none %}
+            <span class="fw-bold"
+              style="color:{% if s.drive_score>=90 %}#34d399{% elif s.drive_score>=75 %}#38bdf8{% elif s.drive_score>=60 %}#fbbf24{% else %}#f87171{% endif %}">
+              {{ "%.1f"|format(s.drive_score) }}
+            </span>
+            {% else %}—{% endif %}
+          </td>
+          <td><span class="ev-drowsy">{{ s.drowsy_events or 0 }}</span></td>
+          <td><span class="ev-yawn">{{ s.yawn_events or 0 }}</span></td>
+          <td><span class="ev-mood">{{ "%.2f"|format(s.mood_score) if s.mood_score else '—' }}</span></td>
+          <td>
+            {% if s.drive_score is not none %}
+            <a href="{{ url_for('session_report', driver_id=driver.id, session_id=s.id) }}"
+              class="btn btn-outline-accent btn-sm" style="font-size:.75rem;padding:.2rem .7rem;border-radius:8px">
+              View Report
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-4">No journeys yet — start your first journey above.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<style>
+  @keyframes pulse {
+
+    0%,
+    100% {
+      opacity: 1
+    }
+
+    50% {
+      opacity: .4
+    }
+  }
+</style>
+<script>
+  function endJourneyAndStop() {
+    // Stop the MJPEG stream before navigating away
+    var feed = document.getElementById('webcam-feed');
+    if (feed) {
+      feed.src = '';
+    }
+    // Small delay so browser releases the stream, then submit
+    setTimeout(function () {
+      document.getElementById('end-journey-form').submit();
+    }, 150);
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>Admin Login — Driver Monitor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body{background:#0f1117;color:#e2e4f0;font-family:system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+    .login-box{background:#1a1d27;border:1px solid #2d3048;border-radius:16px;padding:2.5rem;width:100%;max-width:400px;}
+    .logo{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#059669,#34d399);display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin:0 auto 1.5rem;box-shadow:0 0 30px rgba(5,150,105,.3);}
+    h2{text-align:center;font-weight:700;margin-bottom:.25rem;}
+    .sub{text-align:center;color:#8b8fa8;font-size:.875rem;margin-bottom:2rem;}
+    .form-control{background:#12141f;border:1px solid #2d3048;color:#e2e4f0;border-radius:10px;padding:.75rem 1rem;}
+    .form-control:focus{background:#12141f;border-color:#059669;color:#e2e4f0;box-shadow:0 0 0 3px rgba(5,150,105,.15);}
+    .form-label{font-size:.85rem;color:#8b8fa8;font-weight:500;}
+    .btn-success{background:#059669;border:none;font-weight:600;border-radius:10px;padding:.75rem;}
+    .btn-success:hover{background:#34d399;}
+    .back-link{text-align:center;margin-top:1rem;}
+    .back-link a{color:#6b7280;font-size:.85rem;text-decoration:none;}
+    .back-link a:hover{color:#e2e4f0;}
+    .alert{border-radius:10px;font-size:.875rem;}
+  </style>
+</head>
+<body>
+  <div class="login-box">
+    <div class="logo"><i class="bi bi-shield-fill-check" style="color:#fff"></i></div>
+    <h2>Admin Login</h2>
+    <p class="sub">Secure access for fleet administrators</p>
+    {% with messages=get_flashed_messages(with_categories=true) %}
+      {% for _,msg in messages %}
+        <div class="alert alert-danger py-2 mb-3">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST">
+      <div class="mb-3">
+        <label class="form-label">Username</label>
+        <input type="text" name="username" class="form-control" placeholder="admin" required autofocus>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn btn-success w-100">Sign In</button>
+    </form>
+    <div class="back-link"><a href="{{ url_for('index') }}"><i class="bi bi-arrow-left me-1"></i>Back to home</a></div>
+  </div>
+</body>
+</html>

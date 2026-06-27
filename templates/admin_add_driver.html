@@ -1,0 +1,113 @@
+{% extends 'layout.html' %}
+{% block title %}Add Driver — Admin{% endblock %}
+
+{% block sidebar %}
+<a href="{{ url_for('admin_dashboard') }}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+<a href="{{ url_for('admin_drivers') }}" class="active"><i class="bi bi-people-fill"></i> Drivers</a>
+<a href="{{ url_for('admin_reports') }}"><i class="bi bi-bar-chart-fill"></i> Reports</a>
+{% endblock %}
+{% block sidebar_footer %}
+<a href="{{ url_for('admin_logout') }}"><i class="bi bi-box-arrow-left me-2"></i>Sign Out</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex align-items-center gap-3">
+  <a href="{{ url_for('admin_drivers') }}" class="btn btn-sm"
+    style="background:#1a1d27;border:1px solid #2d3048;color:#8b8fa8;border-radius:8px;padding:.3rem .8rem">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+  <div>
+    <h1>Add Driver</h1>
+    <p>Register a new driver with their face photo</p>
+  </div>
+</div>
+
+<div class="card" style="max-width:560px">
+  <div class="card-body p-4">
+    <form method="POST" enctype="multipart/form-data">
+
+      <!-- Name -->
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.85rem;color:#8b8fa8">Full Name <span
+            style="color:#f87171">*</span></label>
+        <input type="text" name="name" class="form-control" required
+          style="background:#12141f;border:1px solid #2d3048;color:#e2e4f0;border-radius:10px;padding:.75rem 1rem">
+      </div>
+
+      <!-- License -->
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.85rem;color:#8b8fa8">License Number</label>
+        <input type="text" name="license_no" class="form-control"
+          style="background:#12141f;border:1px solid #2d3048;color:#e2e4f0;border-radius:10px;padding:.75rem 1rem">
+      </div>
+
+      <!-- Phone -->
+      <div class="mb-3">
+        <label class="form-label" style="font-size:.85rem;color:#8b8fa8">Phone</label>
+        <input type="text" name="phone" class="form-control"
+          style="background:#12141f;border:1px solid #2d3048;color:#e2e4f0;border-radius:10px;padding:.75rem 1rem">
+      </div>
+
+      <!-- Photo upload -->
+      <div class="mb-4">
+        <label class="form-label" style="font-size:.85rem;color:#8b8fa8">
+          Driver Photo <span style="color:#f87171">*</span>
+        </label>
+
+        <!-- Drop-zone -->
+        <div id="drop-zone" style="border:2px dashed #2d3048;border-radius:12px;padding:2rem;text-align:center;
+                    cursor:pointer;transition:border-color .2s;background:#12141f;position:relative"
+          onclick="document.getElementById('photo-input').click()">
+          <i class="bi bi-camera-fill" style="font-size:2rem;color:#6366f1;display:block;margin-bottom:.5rem"></i>
+          <p style="color:#8b8fa8;margin:0;font-size:.9rem">Click to upload or drag & drop a face photo</p>
+          <p style="color:#6b7280;font-size:.78rem;margin-top:.3rem">JPG, PNG · Max 5 MB · Clear frontal face
+            recommended</p>
+          <input id="photo-input" type="file" name="photo" accept="image/*" required style="display:none"
+            onchange="previewPhoto(this)">
+        </div>
+
+        <!-- Preview -->
+        <div id="preview-wrap" style="display:none;margin-top:1rem;text-align:center">
+          <img id="preview-img" src=""
+            style="max-height:160px;border-radius:12px;border:2px solid #6366f1;object-fit:cover">
+          <p id="preview-name" style="color:#8b8fa8;font-size:.8rem;margin-top:.4rem"></p>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-accent w-100" style="border-radius:10px;padding:.75rem;font-weight:700">
+        <i class="bi bi-person-plus-fill me-2"></i>Enroll Driver
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block head %}
+<style>
+  #drop-zone:hover,
+  #drop-zone.drag-over {
+    border-color: #6366f1 !important;
+    background: rgba(99, 102, 241, .06) !important;
+  }
+</style>
+<script>
+  function previewPhoto(input) {
+    if (!input.files.length) return;
+    const file = input.files[0];
+    document.getElementById('preview-img').src = URL.createObjectURL(file);
+    document.getElementById('preview-name').textContent = file.name;
+    document.getElementById('preview-wrap').style.display = 'block';
+  }
+  const zone = document.getElementById('drop-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const dt = e.dataTransfer;
+    if (dt.files.length) {
+      document.getElementById('photo-input').files = dt.files;
+      previewPhoto(document.getElementById('photo-input'));
+    }
+  });
+</script>
+{% endblock %}
